@@ -63,7 +63,7 @@ public final class LibraryStore {
     /// Import a PDF/EPUB/TXT from Files. MD5 is computed so re-imports dedupe.
     public func importFile(from source: URL) async throws -> LibraryBook {
         let ext = source.pathExtension.lowercased()
-        guard ["pdf", "epub", "txt"].contains(ext) else {
+        guard ["pdf", "epub", "txt", "mobi"].contains(ext) else {
             throw LibraryError.unsupportedExtension(ext)
         }
         let accessed = source.startAccessingSecurityScopedResource()

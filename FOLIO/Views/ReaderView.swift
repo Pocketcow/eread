@@ -25,6 +25,7 @@ struct ReaderView: View {
                 switch book.fileExtension {
                 case "pdf": PDFReaderView(book: book, fileURL: fileURL) { library.updateProgress(id: book.id, progress: $0) }
                 case "epub": epubReader
+                case "mobi": mobiReader
                 case "txt": textReader
                 default: unsupported
                 }
@@ -117,6 +118,22 @@ struct ReaderView: View {
                     .appendingPathComponent("FOLIO/images/\(book.id)", isDirectory: true)
                 do { epub = try EPUBReader.load(from: fileURL, imageCache: cache) }
                 catch { loadError = error.localizedDescription }
+            }
+        }
+    }
+
+    @State private var mobi: MOBIDocument?
+
+    @ViewBuilder private var mobiReader: some View {
+        if let mobi {
+            ScrollView {
+                Text(mobi.text).font(FolioFont.serif(CGFloat(prefs.fontSize)))
+                    .foregroundStyle(theme.foreground.color).lineSpacing(6)
+                    .textSelection(.enabled).padding(24)
+            }
+        } else {
+            ProgressView("Opening MOBI…").task {
+                mobi = try? MOBIReader.load(from: fileURL)
             }
         }
     }

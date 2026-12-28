@@ -85,6 +85,17 @@ final class LibGenParsingTests: XCTestCase {
         }
     }
 
+    func testMOBIDecompress() {
+        var encoded = Data([10]) // 11 literals
+        encoded.append(contentsOf: Array("Hello world".utf8))
+        encoded.append(128) // newline
+        encoded.append(6)   // 7 literals
+        encoded.append(contentsOf: Array("Second.".utf8))
+        XCTAssertEqual(String(decoding: MOBIReader.decompress(encoded) ?? Data(), as: UTF8.self),
+                       "Hello world\nSecond.")
+        XCTAssertNil(MOBIReader.decompress(Data([10, 65]))) // truncated literal run
+    }
+
     func testHTMLToText() {
         let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
         XCTAssertEqual(text, "Hello\n\nWorld & friends")
