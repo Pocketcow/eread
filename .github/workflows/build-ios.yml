@@ -44,11 +44,16 @@ jobs:
                           sys.exit(0)
           ')
           echo "Using Simulator UDID: $SIM_UDID"
+          set -o pipefail
           xcodebuild test \
             -project FOLIO.xcodeproj \
             -scheme FOLIO \
             -destination "id=$SIM_UDID" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log || {
+              echo "=== COMPILER / TEST ERRORS ==="
+              grep -E "(error:|fatal error:|failed)" test.log | tail -n 50 || true
+              exit 1
+            }
 
       - name: Build unsigned FOLIO.app (Release, iOS)
         run: |

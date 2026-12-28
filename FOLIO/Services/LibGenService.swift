@@ -167,9 +167,20 @@ public struct LibGenService: Sendable {
         FileManager.default.createFile(atPath: tmp.path, contents: nil)
         let handle = try FileHandle(forWritingTo: tmp)
         defer { try? handle.close() }
-        for try await chunk in bytes {
-            try handle.write(contentsOf: chunk)
-            received += Int64(chunk.count)
+        var buffer = Data()
+        buffer.reserveCapacity(65_536)
+        for try await byte in bytes {
+            buffer.append(byte)
+            if buffer.count >= 65_536 {
+                try handle.write(contentsOf: buffer)
+                received += Int64(buffer.count)
+                buffer.removeAll(keepingCapacity: true)
+                if expected > 0 { progress(min(1, Double(received) / Double(expected))) }
+            }
+        }
+        if !buffer.isEmpty {
+            try handle.write(contentsOf: buffer)
+            received += Int64(buffer.count)
             if expected > 0 { progress(min(1, Double(received) / Double(expected))) }
         }
         try? handle.close()
