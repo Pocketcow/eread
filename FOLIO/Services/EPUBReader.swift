@@ -8,10 +8,15 @@ import ZIPFoundation
 /// EPUB 3 nav.xhtml TOCs fall back to chapter headings.
 public struct EPUBDocument: Sendable {
     public struct Chapter: Sendable, Identifiable {
+        public enum Segment: Sendable {
+            case text(String)
+            case image(URL)
+        }
         public let id: Int
         public let title: String
-        public let text: String
-        public let imageFiles: [URL] // decoded images written to the cache dir at load time
+        public let text: String // all text segments joined, for search/preview
+        public let segments: [Segment] // document order: text and images interleaved
+        public var imageFiles: [URL] { segments.compactMap { if case .image(let url) = $0 { return url }; return nil } }
     }
     public struct TOCEntry: Sendable, Identifiable {
         public let id: Int // chapter id (spine index)
@@ -70,11 +75,10 @@ public enum EPUBReader {
                 .replacingOccurrences(of: "../", with: "")
             guard let data = entryData(path.removingPercentEncoding ?? path) else { continue }
             let html = String(decoding: data, as: UTF8.self)
-            let text = htmlToText(html)
-            guard !text.isEmpty else { continue }
-            let heading = text.components(separatedBy: "\n").first { !$0.isEmpty } ?? "Chapter \(index + 1)"
-            let images = extractImages(from: html, chapterPath: path, entryData: entryData, cache: imageCache, chapterIndex: index)
-            chapters.append(.init(id: index, title: String(heading.prefix(80)), text: text, imageFiles: images))
+            let parsed = segmentHTML(html, chapterPath: path, entryData: entryData, cache: imageCache, chapterIndex: index)
+            guard !parsed.text.isEmpty else { continue }
+            let heading = parsed.text.components(separatedBy: "\n").first { !$0.isEmpty } ?? "Chapter \(index + 1)"
+            chapters.append(.init(id: index, title: String(heading.prefix(80)), text: parsed.text, segments: parsed.segments))
         }
         guard !chapters.isEmpty else { throw EPUBError.empty }
         let chapterIDs = Set(chapters.map(\.id))
@@ -113,23 +117,43 @@ public enum EPUBReader {
             .filter { !$0.lowercased().hasPrefix("data:") }
     }
 
-    /// Resolve <img> srcs relative to the chapter file, decode them into `cache`,
-    /// and return the written file URLs (deduplicated, first occurrence order).
-    static func extractImages(from html: String, chapterPath: String, entryData: (String) -> Data?,
-                              cache: URL, chapterIndex: Int) -> [URL] {
+    /// Decode one <img> into `cache` (dedupe by src within the chapter via `seen`).
+    static func resolveImage(_ src: String, chapterPath: String, entryData: (String) -> Data?,
+                             cache: URL, chapterIndex: Int, ordinal: Int, seen: inout Set<String>) -> URL? {
+        let clean = src.components(separatedBy: "#").first?.removingPercentEncoding ?? src
+        guard !clean.isEmpty, seen.insert(clean).inserted else { return nil }
         let chapterDir = (chapterPath as NSString).deletingLastPathComponent
-        var seen: Set<String> = [], urls: [URL] = []
-        for (n, src) in imageSources(in: html).enumerated() {
-            let clean = src.components(separatedBy: "#").first?.removingPercentEncoding ?? src
-            guard !clean.isEmpty, seen.insert(clean).inserted else { continue }
-            let resolved = chapterDir.isEmpty ? clean : normalizePath("\(chapterDir)/\(clean)")
-            guard let data = entryData(resolved), !data.isEmpty else { continue }
-            let ext = URL(fileURLWithPath: clean).pathExtension.isEmpty ? "jpg" : URL(fileURLWithPath: clean).pathExtension
-            let dest = cache.appendingPathComponent("ch\(chapterIndex)-\(n).\(ext)")
-            if !FileManager.default.fileExists(atPath: dest.path) { try? data.write(to: dest, options: .atomic) }
-            urls.append(dest)
+        let resolved = chapterDir.isEmpty ? clean : normalizePath("\(chapterDir)/\(clean)")
+        guard let data = entryData(resolved), !data.isEmpty else { return nil }
+        let ext = URL(fileURLWithPath: clean).pathExtension.isEmpty ? "jpg" : URL(fileURLWithPath: clean).pathExtension
+        let dest = cache.appendingPathComponent("ch\(chapterIndex)-\(ordinal).\(ext)")
+        if !FileManager.default.fileExists(atPath: dest.path) { try? data.write(to: dest, options: .atomic) }
+        return dest
+    }
+
+    /// Split chapter HTML at <img> tags: text runs become .text segments (via
+    /// htmlToText), resolvable images become .image segments, in document order.
+    static func segmentHTML(_ html: String, chapterPath: String, entryData: (String) -> Data?,
+                            cache: URL, chapterIndex: Int) -> (text: String, segments: [EPUBDocument.Chapter.Segment]) {
+        let regex = try? NSRegularExpression(#"<img[^>]*\ssrc="([^"]+)"[^>]*/?>"#, options: [.caseInsensitive])
+        let ns = html as NSString
+        var segments: [EPUBDocument.Chapter.Segment] = []
+        var seen: Set<String> = []
+        var cursor = 0
+        for (ordinal, match) in (regex?.matches(in: html, range: NSRange(location: 0, length: ns.length)) ?? []).enumerated() {
+            let before = htmlToText(ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor)))
+            if !before.isEmpty { segments.append(.text(before)) }
+            let src = ns.substring(with: match.range(at: 1))
+            if let url = resolveImage(src, chapterPath: chapterPath, entryData: entryData, cache: cache, chapterIndex: chapterIndex, ordinal: ordinal, seen: &seen) {
+                segments.append(.image(url))
+            }
+            cursor = match.range.upperBound
         }
-        return urls
+        let tail = htmlToText(ns.substring(from: cursor))
+        if !tail.isEmpty { segments.append(.text(tail)) }
+        let text = segments.compactMap { if case .text(let t) = $0 { return t }; return nil }
+            .joined(separator: "\n\n")
+        return (text, segments)
     }
 
     static func normalizePath(_ path: String) -> String {

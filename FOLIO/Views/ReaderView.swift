@@ -64,14 +64,18 @@ struct ReaderView: View {
                                                 library.updateProgress(id: book.id, progress: p)
                                             }
                                         }
-                                    Text(chapter.text)
-                                        .font(FolioFont.serif(CGFloat(prefs.fontSize)))
-                                        .foregroundStyle(theme.foreground.color)
-                                        .lineSpacing(6)
-                                        .textSelection(.enabled)
-                                    ForEach(chapter.imageFiles, id: \.absoluteString) { url in
-                                        FileImage(url: url)
-                                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                                    ForEach(Array(chapter.segments.enumerated()), id: \.offset) { _, segment in
+                                        switch segment {
+                                        case .text(let text):
+                                            Text(text)
+                                                .font(FolioFont.serif(CGFloat(prefs.fontSize)))
+                                                .foregroundStyle(theme.foreground.color)
+                                                .lineSpacing(6)
+                                                .textSelection(.enabled)
+                                        case .image(let url):
+                                            FileImage(url: url)
+                                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                        }
                                     }
                                 }
                             }

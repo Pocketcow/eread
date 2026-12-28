@@ -68,6 +68,22 @@ final class LibGenParsingTests: XCTestCase {
         XCTAssertEqual(EPUBReader.normalizePath("OEBPS/Text/img.png"), "OEBPS/Text/img.png")
     }
 
+    func testSegmentHTML_order() throws {
+        let cache = FileManager.default.temporaryDirectory.appendingPathComponent("folio-seg-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: cache) }
+        let html = #"<p>Before.</p><img src="../Images/a.jpg"/><p>After.</p>"#
+        let parsed = EPUBReader.segmentHTML(html, chapterPath: "OEBPS/Text/ch1.xhtml") { $0 == "OEBPS/Images/a.jpg" ? Data([1, 2, 3]) : nil },
+            cache: cache, chapterIndex: 0)
+        XCTAssertEqual(parsed.text, "Before.\n\nAfter.")
+        XCTAssertEqual(parsed.segments.count, 3)
+        guard case .text("Before.") = parsed.segments[0],
+              case .image = parsed.segments[1],
+              case .text("After.") = parsed.segments[2] else {
+            return XCTFail("segments out of order: \(parsed.segments)")
+        }
+    }
+
     func testHTMLToText() {
         let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
         XCTAssertEqual(text, "Hello\n\nWorld & friends")
