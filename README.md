@@ -22,7 +22,7 @@ No CocoaPods: one Swift Package, **ZIPFoundation** (EPUB unzipping), resolved by
 | Detail | `json.php?md5=…&fields=…&object=f` enrichment (publisher, year, pages, real size) |
 | Download | `ads.php?md5=` → hidden `key` → `get.php?md5=&key=`; streams to a `.part` file, atomic move, progress ring; works without a key on some mirrors |
 | Library | `Documents/Library/` + `library.json` index in Application Support. Import PDF/EPUB/TXT from Files (MD5 dedupe via CryptoKit), favorites, delete, storage summary, Continue Reading shelf |
-| Reader | PDF: PDFKit, page-restore from saved progress. EPUB: container.xml → OPF spine → reflowed serif text. TXT: UTF-8 reflow. Themes: Paper / Sepia / Ink, 15–24 pt text size |
+| Reader | PDF: PDFKit, page-restore from saved progress. EPUB: container.xml → OPF spine → reflowed serif text, NCX TOC, images inline in document order. MOBI: PalmDOC LZ77 → reflowed text. TXT: UTF-8 reflow. Themes: Paper / Sepia / Ink, 15–24 pt text size |
 | Settings | Preferred mirror, reader theme, text size |
 
 ## LibGen API notes (from live probing, not docs)
@@ -38,8 +38,10 @@ Warm paper inside the reader. No accounts, no sync, no cloud.
 
 ## v0.1 limits (deliberate)
 
-- EPUB v1: text only — no images, no TOC, CSS ignored.
-- DJVU/MOBI/CBZ download and show a "reader handles PDF/EPUB/TXT for now" card.
+- EPUB: CSS ignored, EPUB 3 nav.xhtml TOCs fall back to chapter headings.
+- MOBI: unencrypted, type 0/1 only, no TOC/images.
+- DJVU downloads and shows a "reader handles PDF/EPUB/MOBI/TXT for now" card.
+- Verify from this Windows host with `bash scripts/verify.sh` (Docker Swift 6.1 parse + core typecheck).
 - App icon generated (amber book on ink, 1024 + legacy sizes in `Assets.xcassets`); SwiftUI views still need a real Xcode build to confirm (Linux Docker check: all 15 files parse; core types typecheck, remaining diffs are Darwin-only `URLSession.bytes` / `URLError` initializers).
 - LibGen is a volunteer index of shared files — check local copyright rules; public-domain / owned editions are the safe default.
 
