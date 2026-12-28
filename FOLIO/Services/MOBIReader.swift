@@ -69,18 +69,19 @@ public enum MOBIReader {
         var i = data.startIndex
         while i < data.endIndex {
             let b = data[i]; i = data.index(after: i)
-            switch b {
-            case 0...127:
+            if b < 128 {
                 let count = Int(b) + 1
                 guard data.endIndex - i >= count else { return nil }
                 out.append(data[i..<data.index(i, offsetBy: count)]); i = data.index(i, offsetBy: count)
-            case 128: out.append(10)
-            case 129: out.append(32)
-            case 130...237:
+            } else if b == 128 {
+                out.append(10)
+            } else if b == 129 {
+                out.append(32)
+            } else if b <= 237 {
                 guard i < data.endIndex else { return nil }
                 out.append(32); out.append(data[i]); i = data.index(after: i)
-            case 238...255:
-                out.append(32)
+            } else {
+                out.append(32) // 238–255: word-list — v1 emits a space
             }
         }
         return out
@@ -98,7 +99,7 @@ extension Data {
             | (UInt32(self[offset + 2]) << 8) | UInt32(self[offset + 3])
     }
     func range(of needle: Data, options: Data.SearchOptions = [], in range: Range<Int>) -> Range<Int>? {
-        let sub = subdata(in: range.lowerBound..<min(range.upperBound, count))
+        let sub = subdata(in: range.lowerBound..<Swift.min(range.upperBound, count))
         guard let found = sub.range(of: needle, options: options) else { return nil }
         return (found.lowerBound + range.lowerBound)..<(found.upperBound + range.lowerBound)
     }

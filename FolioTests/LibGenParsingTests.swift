@@ -122,6 +122,15 @@ final class LibGenParsingTests: XCTestCase {
         XCTAssertEqual(doc.toc.map(\.title), ["Chapter One", "Chapter Two"])
     }
 
+    func testLoadFixtureMOBIAndDJVU() throws {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let mobi = try MOBIReader.load(from: dir.appendingPathComponent("Fixtures/sample.mobi"))
+        XCTAssertEqual(mobi.title, "Fixture MOBI")
+        XCTAssertTrue(mobi.text.contains("Hello MOBI world."))
+        let djvu = try DJVUReader.load(from: dir.appendingPathComponent("Fixtures/sample.djvu"))
+        XCTAssertEqual(djvu.text, "Hello world")
+    }
+
     func testHTMLToText() {
         let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
         XCTAssertEqual(text, "Hello\n\nWorld & friends")
