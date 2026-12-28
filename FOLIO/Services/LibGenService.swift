@@ -3,13 +3,16 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Talks to LibGen mirrors. Verified against libgen.li on 2026-12-28:
-/// - Free-text search is HTML:  GET /index.php?req=<query>  → <table id="tablelibgen">
-///   (json.php does NOT do free-text; it answers {"error":"No Request keys"}).
-/// - Detail by id/md5:        GET /json.php?ids=<id>|md5=<md5>&fields=…&object=f
-///   → JSON object keyed by md5: {"<md5>": {"md5":…, "filesize":…, "extension":…}}
-/// - Download key:            GET /ads.php?md5=<md5>  → hidden input name="key"
-/// - File:                    GET /get.php?md5=<md5>&key=<key>   (key optional; some mirrors serve without)
+/// Talks to LibGen mirrors. Verified end-to-end against libgen.li on 2026-12-28:
+/// - Free-text search is HTML:  GET /index.php?req=<query>&columns[]=t&columns[]=a&columns[]=i
+///   → <table id="tablelibgen">. Without columns[] the server returns the search
+///   form itself; json.php does NOT do free-text ({"error":"No Request keys"}).
+/// - Detail by md5:             GET /json.php?md5=<md5>&fields=…&object=f
+///   → JSON keyed by record id, file fields only (md5/filesize/extension) — title
+///   and author come from the search row.
+/// - Download key:            GET /ads.php?md5=<md5>  → get.php?md5=…&key=<KEY> link
+/// - File:                    GET /get.php?md5=<md5>&key=<key>  → 206, octet-stream
+///   (verified: EPUB returns PK zip header; bare get.php 307s to the ads page)
 public struct LibGenService: Sendable {
     public static let defaultMirrors = [
         "https://libgen.li", "https://libgen.is", "https://libgen.rs", "https://libgen.st",
@@ -33,6 +36,10 @@ public struct LibGenService: Sendable {
             do {
                 var comps = URLComponents(string: "\(base)/index.php")!
                 comps.queryItems = [URLQueryItem(name: "req", value: q)]
+                // columns[] is required: without it the server returns the form, not results.
+                for column in ["t", "a", "i"] {
+                    comps.queryItems?.append(URLQueryItem(name: "columns[]", value: column))
+                }
                 let (data, _) = try await session.data(from: comps.url!)
                 var books = Self.parseSearchHTML(String(decoding: data, as: UTF8.self))
                 if let ext = fileExtension, !ext.isEmpty {
@@ -143,8 +150,9 @@ public struct LibGenService: Sendable {
         comps.queryItems = [URLQueryItem(name: "md5", value: md5)]
         let (data, _) = try await session.data(from: comps.url!)
         let html = String(decoding: data, as: UTF8.self)
-        return html.regexFirst(#"name="key"\s+value="([^"]+)""#)
-            ?? html.regexFirst(#"value="([^"]+)"\s+name="key""#)
+        return html.regexFirst(#"get\.php\?md5=[a-fA-F0-9]{32}&key=([^"&]+)"#)
+            ?? html.regexFirst(#"name="key"\s+value="([^"]+)"#)
+            ?? html.regexFirst(#"value="([^"]+)"\s+name="key"#)
     }
 
     func streamDownload(from url: URL, to destination: URL,

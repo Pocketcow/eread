@@ -131,6 +131,15 @@ final class LibGenParsingTests: XCTestCase {
         XCTAssertEqual(djvu.text, "Hello world")
     }
 
+    func testParseLiveLibGenSearchFixture() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/libgen-search.html")
+        let books = LibGenService.parseSearchHTML(try String(contentsOf: url, encoding: .utf8))
+        XCTAssertGreaterThanOrEqual(books.count, 10)
+        XCTAssertTrue(books.contains { $0.id == "241c2c5cec32d966f64623fcac86c608" })
+        XCTAssertTrue(books.allSatisfy { !$0.title.isEmpty })
+    }
+
     func testHTMLToText() {
         let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
         XCTAssertEqual(text, "Hello\n\nWorld & friends")
