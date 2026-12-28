@@ -51,6 +51,13 @@ final class LibGenParsingTests: XCTestCase {
         XCTAssertEqual(entries.map(\.id), [0, 1])
     }
 
+    func testImageSourcesAndNormalize() {
+        let html = #"<p><img src="../Images/cover.jpg" alt="cover"/><img src='x.png'/><img src="data:image/png;base64,AAA"/><img src="pic%20one.svg"></p>"#
+        XCTAssertEqual(EPUBReader.imageSources(in: html), ["../Images/cover.jpg", "pic%20one.svg"])
+        XCTAssertEqual(EPUBReader.normalizePath("OEBPS/Text/../../Images/a.jpg"), "Images/a.jpg")
+        XCTAssertEqual(EPUBReader.normalizePath("OEBPS/Text/img.png"), "OEBPS/Text/img.png")
+    }
+
     func testHTMLToText() {
         let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
         XCTAssertEqual(text, "Hello\n\nWorld & friends")

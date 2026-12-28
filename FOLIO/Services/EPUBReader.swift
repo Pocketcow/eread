@@ -4,13 +4,14 @@ import ZIPFoundation
 /// Minimal EPUB 2/3 reader: container.xml → OPF manifest/spine → XHTML chapters
 /// reduced to plain text (block tags become paragraph breaks), plus a TOC from
 /// the NCX file when present. No rendering engine — reflowed serif text, which
-/// is what most users want on a phone anyway. Known limits (v1.1): no embedded
-/// images, CSS ignored, EPUB 3 nav.xhtml TOCs fall back to chapter headings.
+/// is what most users want on a phone anyway. Known limits (v1.2): CSS ignored,
+/// EPUB 3 nav.xhtml TOCs fall back to chapter headings.
 public struct EPUBDocument: Sendable {
     public struct Chapter: Sendable, Identifiable {
         public let id: Int
         public let title: String
         public let text: String
+        public let imageFiles: [URL] // decoded images written to the cache dir at load time
     }
     public struct TOCEntry: Sendable, Identifiable {
         public let id: Int // chapter id (spine index)
@@ -35,7 +36,8 @@ public enum EPUBError: LocalizedError {
 }
 
 public enum EPUBReader {
-    public static func load(from url: URL) throws -> EPUBDocument {
+    public static func load(from url: URL, imageCache: URL) throws -> EPUBDocument {
+        try FileManager.default.createDirectory(at: imageCache, withIntermediateDirectories: true)
         guard let archive = try? Archive(url: url, accessMode: .read) else { throw EPUBError.notAZIP }
         func entryData(_ path: String) -> Data? {
             archive.first { $0.path == path || $0.path.hasSuffix("/" + path) }
@@ -67,10 +69,12 @@ public enum EPUBReader {
             let path = baseDir.isEmpty ? href : "\(baseDir)/\(href)"
                 .replacingOccurrences(of: "../", with: "")
             guard let data = entryData(path.removingPercentEncoding ?? path) else { continue }
-            let text = htmlToText(String(decoding: data, as: UTF8.self))
+            let html = String(decoding: data, as: UTF8.self)
+            let text = htmlToText(html)
             guard !text.isEmpty else { continue }
             let heading = text.components(separatedBy: "\n").first { !$0.isEmpty } ?? "Chapter \(index + 1)"
-            chapters.append(.init(id: index, title: String(heading.prefix(80)), text: text))
+            let images = extractImages(from: html, chapterPath: path, entryData: entryData, cache: imageCache, chapterIndex: index)
+            chapters.append(.init(id: index, title: String(heading.prefix(80)), text: text, imageFiles: images))
         }
         guard !chapters.isEmpty else { throw EPUBError.empty }
         let chapterIDs = Set(chapters.map(\.id))
@@ -100,6 +104,41 @@ public enum EPUBReader {
             entries.append(.init(id: index, title: label.trimmingCharacters(in: .whitespacesAndNewlines)))
         }
         return entries
+    }
+
+    static func imageSources(in html: String) -> [String] {
+        let regex = try? NSRegularExpression(#"<img[^>]*\ssrc="([^"]+)""#, options: [.caseInsensitive])
+        return (regex?.matches(in: html, range: NSRange(html.startIndex..., in: html)) ?? [])
+            .compactMap { (html as NSString).substring(with: $0.range(at: 1)) }
+            .filter { !$0.lowercased().hasPrefix("data:") }
+    }
+
+    /// Resolve <img> srcs relative to the chapter file, decode them into `cache`,
+    /// and return the written file URLs (deduplicated, first occurrence order).
+    static func extractImages(from html: String, chapterPath: String, entryData: (String) -> Data?,
+                              cache: URL, chapterIndex: Int) -> [URL] {
+        let chapterDir = (chapterPath as NSString).deletingLastPathComponent
+        var seen: Set<String> = [], urls: [URL] = []
+        for (n, src) in imageSources(in: html).enumerated() {
+            let clean = src.components(separatedBy: "#").first?.removingPercentEncoding ?? src
+            guard !clean.isEmpty, seen.insert(clean).inserted else { continue }
+            let resolved = chapterDir.isEmpty ? clean : normalizePath("\(chapterDir)/\(clean)")
+            guard let data = entryData(resolved), !data.isEmpty else { continue }
+            let ext = URL(fileURLWithPath: clean).pathExtension.isEmpty ? "jpg" : URL(fileURLWithPath: clean).pathExtension
+            let dest = cache.appendingPathComponent("ch\(chapterIndex)-\(n).\(ext)")
+            if !FileManager.default.fileExists(atPath: dest.path) { try? data.write(to: dest, options: .atomic) }
+            urls.append(dest)
+        }
+        return urls
+    }
+
+    static func normalizePath(_ path: String) -> String {
+        var parts: [String] = []
+        for part in path.split(separator: "/", omittingEmptySubsequences: true) {
+            if part == ".." { _ = parts.popLast() }
+            else if part != "." { parts.append(String(part)) }
+        }
+        return parts.joined(separator: "/")
     }
 
     static func htmlToText(_ html: String) -> String {

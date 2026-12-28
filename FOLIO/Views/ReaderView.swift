@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import PDFKit
 
 /// Full-screen reader. PDF via PDFKit (page-based progress), EPUB/TXT as reflowed
@@ -68,6 +69,10 @@ struct ReaderView: View {
                                         .foregroundStyle(theme.foreground.color)
                                         .lineSpacing(6)
                                         .textSelection(.enabled)
+                                    ForEach(chapter.imageFiles, id: \.absoluteString) { url in
+                                        FileImage(url: url)
+                                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                                    }
                                 }
                             }
                         }
@@ -104,7 +109,9 @@ struct ReaderView: View {
             placeholder(loadError)
         } else {
             ProgressView("Opening EPUB…").task {
-                do { epub = try EPUBReader.load(from: fileURL) }
+                let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("FOLIO/images/\(book.id)", isDirectory: true)
+                do { epub = try EPUBReader.load(from: fileURL, imageCache: cache) }
                 catch { loadError = error.localizedDescription }
             }
         }
@@ -129,6 +136,26 @@ struct ReaderView: View {
             Text(message).font(FolioFont.ui(14)).foregroundStyle(theme.foreground.color).multilineTextAlignment(.center).padding()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Images
+
+/// Decodes a cached EPUB image file. Empty view when the file is missing or undecodable.
+private struct FileImage: View {
+    let url: URL
+    @State private var image: Image?
+    var body: some View {
+        Group {
+            if let image {
+                image.resizable().scaledToFit()
+            }
+        }
+        .task {
+            if let data = try? Data(contentsOf: url), let ui = UIImage(data: data) {
+                image = Image(uiImage: ui)
+            }
+        }
     }
 }
 
