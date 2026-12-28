@@ -40,7 +40,7 @@ Warm paper inside the reader. No accounts, no sync, no cloud.
 
 - EPUB v1: text only — no images, no TOC, CSS ignored.
 - DJVU/MOBI/CBZ download and show a "reader handles PDF/EPUB/TXT for now" card.
-- No App Store icon/assets yet; add an `Assets.xcassets` if you want a custom icon.
+- App icon generated (amber book on ink, 1024 + legacy sizes in `Assets.xcassets`); SwiftUI views still need a real Xcode build to confirm (Linux Docker check: all 15 files parse; core types typecheck, remaining diffs are Darwin-only `URLSession.bytes` / `URLError` initializers).
 - LibGen is a volunteer index of shared files — check local copyright rules; public-domain / owned editions are the safe default.
 
 ## Layout
