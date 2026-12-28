@@ -16,6 +16,7 @@ echo "== Core typecheck (Foundation-only files) =="
 docker run --rm -v "$PWD:/src" swift:6.1 sh -c '
   swiftc -typecheck \
     /src/FOLIO/Models/Book.swift \
+    /src/FOLIO/Services/StringRegex.swift \
     /src/FOLIO/Services/LibGenService.swift \
     /src/FOLIO/Services/ReaderPreferences.swift \
     /src/FOLIO/Services/LibraryStore.swift \
