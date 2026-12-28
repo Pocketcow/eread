@@ -96,6 +96,20 @@ final class LibGenParsingTests: XCTestCase {
         XCTAssertNil(MOBIReader.decompress(Data([10, 65]))) // truncated literal run
     }
 
+    func testDJVUTxtChunk() {
+        func be32(_ v: UInt32) -> Data { Data([UInt8(v >> 24), UInt8(v >> 16), UInt8(v >> 8), UInt8(v)]) }
+        var chunk = Data([0x30, 0]) // version, flags
+        chunk.append(be32(1000)); chunk.append(be32(1000)) // page size
+        chunk.append(Data(repeating: 0, count: 16)); chunk.append(1) // page zone, 1 object
+        chunk.append(2); chunk.append(Data(repeating: 0, count: 16)); chunk.append(2) // line, 2 subobjects
+        for word in ["Hello", "world"] {
+            chunk.append(3); chunk.append(Data(repeating: 0, count: 16)); chunk.append(0)
+            chunk.append(word.data(using: .utf8)!); chunk.append(0)
+        }
+        XCTAssertEqual(DJVUReader.parseTxtChunk(chunk), "Hello world")
+        XCTAssertNil(DJVUReader.parseTxtChunk(Data([0x30])))
+    }
+
     func testHTMLToText() {
         let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
         XCTAssertEqual(text, "Hello\n\nWorld & friends")

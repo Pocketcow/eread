@@ -36,7 +36,7 @@ public struct RemoteBook: Identifiable, Hashable, Codable, Sendable {
         return URL(string: "https://libgen.li/covers/\(first)/\(id).jpg")
     }
     public var isReadableInApp: Bool {
-        ["pdf", "epub", "txt", "mobi"].contains(fileExtension)
+        ["pdf", "epub", "txt", "mobi", "djvu"].contains(fileExtension)
     }
 }
 

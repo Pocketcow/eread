@@ -26,6 +26,7 @@ struct ReaderView: View {
                 case "pdf": PDFReaderView(book: book, fileURL: fileURL) { library.updateProgress(id: book.id, progress: $0) }
                 case "epub": epubReader
                 case "mobi": mobiReader
+                case "djvu": djvuReader
                 case "txt": textReader
                 default: unsupported
                 }
@@ -134,6 +135,22 @@ struct ReaderView: View {
         } else {
             ProgressView("Opening MOBI…").task {
                 mobi = try? MOBIReader.load(from: fileURL)
+            }
+        }
+    }
+
+    @State private var djvu: DJVUDocument?
+
+    @ViewBuilder private var djvuReader: some View {
+        if let djvu {
+            ScrollView {
+                Text(djvu.text).font(FolioFont.serif(CGFloat(prefs.fontSize)))
+                    .foregroundStyle(theme.foreground.color).lineSpacing(6)
+                    .textSelection(.enabled).padding(24)
+            }
+        } else {
+            ProgressView("Opening DJVU text layer…").task {
+                djvu = try? DJVUReader.load(from: fileURL)
             }
         }
     }
