@@ -53,6 +53,14 @@ struct ReaderView: View {
                                         .font(FolioFont.serif(20, weight: .bold))
                                         .foregroundStyle(theme.foreground.color)
                                         .id(chapter.id)
+                                        .onAppear {
+                                            // Chapter reached → resume here next time.
+                                            guard epub.chapters.count > 1 else { return }
+                                            let p = Double(chapter.id) / Double(epub.chapters.count - 1)
+                                            if abs(p - book.progress) > 0.005 {
+                                                library.updateProgress(id: book.id, progress: p)
+                                            }
+                                        }
                                     Text(chapter.text)
                                         .font(FolioFont.serif(CGFloat(prefs.fontSize)))
                                         .foregroundStyle(theme.foreground.color)

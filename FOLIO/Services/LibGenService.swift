@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Talks to LibGen mirrors. Verified against libgen.li on 2026-12-28:
 /// - Free-text search is HTML:  GET /index.php?req=<query>  → <table id="tablelibgen">
@@ -173,8 +176,8 @@ public struct LibGenService: Sendable {
         let parts = s.trimmingCharacters(in: .whitespaces).split(separator: " ")
         guard let num = Double(parts.first ?? "") else { return nil }
         let unit = parts.count > 1 ? parts[1].lowercased() : "b"
-        let mult: Double = ["b": 1, "kb": 1e3, "kib": 1024, "mb": 1e6, "mib": 1024 * 1024,
-                            "gb": 1e9, "gib": 1024 * 1024 * 1024][unit] ?? 1
+        let mult: Double = (["b": 1.0, "kb": 1e3, "kib": 1024.0, "mb": 1e6, "mib": 1024.0 * 1024.0,
+                            "gb": 1e9, "gib": 1024.0 * 1024.0 * 1024.0] as [String: Double])[unit] ?? 1.0
         return Int64(num * mult)
     }
 

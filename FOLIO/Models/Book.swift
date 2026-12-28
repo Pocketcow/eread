@@ -94,6 +94,6 @@ public enum ReaderTheme: String, CaseIterable, Codable, Sendable {
 /// Raw hex tokens kept platform-free so Theme.swift can map them to SwiftUI Color.
 public enum ColorToken: String, Sendable {
     case inkBG = "#0B0B10", paperBG = "#F7F3EC", sepiaBG = "#F1E6CF"
-    case inkText = "#EDEDEA", paperText = "#F7F3EC", sepiaText = "#3B2F23"
+    case inkText = "#EDEDEA", paperText = "#F5F1E8", sepiaText = "#3B2F23"
     case accent = "#D9A441", muted = "#8E8E96"
 }
