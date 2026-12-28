@@ -54,7 +54,7 @@ struct OpenLibraryDetailView: View {
             .background(Palette.background)
             .navigationTitle("Open Library").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-            .sheet(item: $selected) { BookDetailView(book: $0, onDownloaded: { dismiss(); onDownloaded($1) }) }
+            .sheet(item: $selected) { file in BookDetailView(book: file, onDownloaded: { dismiss(); onDownloaded($0) }) }
         }
     }
 

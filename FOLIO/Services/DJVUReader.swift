@@ -196,10 +196,11 @@ public enum DJVUReader {
 
     #if canImport(Compression)
     static func zlibDecompress(_ data: Data) -> Data? {
-        var out = Data(count: max(data.count * 4, 4096))
+        let dstCapacity = max(data.count * 4, 4096)
+        var out = Data(count: dstCapacity)
         let written = out.withUnsafeMutableBytes { dst in
             data.withUnsafeBytes { src in
-                compression_decode_buffer(dst.bindMemory(to: UInt8.self).baseAddress!, out.count,
+                compression_decode_buffer(dst.bindMemory(to: UInt8.self).baseAddress!, dstCapacity,
                                           src.bindMemory(to: UInt8.self).baseAddress!, data.count,
                                           nil, COMPRESSION_ZLIB)
             }

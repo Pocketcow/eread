@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(LibraryStore.self) private var library
 
     var body: some View {
+        @Bindable var prefs = prefs
         NavigationStack {
             Form {
                 Section("LibGen mirror") {

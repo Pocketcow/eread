@@ -216,6 +216,7 @@ private struct PDFReaderView: UIViewRepresentable {
             let startPage = Int(Double(max(doc.pageCount - 1, 0)) * min(max(book.progress, 0), 0.99))
             if startPage > 0, let page = doc.page(at: startPage) { view.go(to: page) }
         }
+        context.coordinator.observe(view)
         return view
     }
     func updateUIView(_ uiView: PDFView, context: Context) {}
@@ -223,12 +224,21 @@ private struct PDFReaderView: UIViewRepresentable {
 
     final class Coordinator: NSObject, PDFViewDelegate {
         let onProgress: (Double) -> Void
+        private var observer: NSObjectProtocol?
         init(onProgress: @escaping (Double) -> Void) { self.onProgress = onProgress }
-        func pdfViewDidScroll(_ sender: PDFView) {
-            guard let doc = sender.document, doc.pageCount > 1,
-                  let current = sender.currentPage,
-                  let index = doc.index(for: current) else { return }
-            onProgress(Double(index) / Double(doc.pageCount - 1))
+        deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+
+        func observe(_ pdfView: PDFView) {
+            observer = NotificationCenter.default.addObserver(
+                forName: .PDFViewPageChanged, object: pdfView, queue: .main
+            ) { [weak self, weak pdfView] _ in
+                guard let self, let pdfView,
+                      let doc = pdfView.document, doc.pageCount > 1,
+                      let current = pdfView.currentPage else { return }
+                let index = doc.index(for: current)
+                guard index != NSNotFound else { return }
+                self.onProgress(Double(index) / Double(doc.pageCount - 1))
+            }
         }
     }
 }
