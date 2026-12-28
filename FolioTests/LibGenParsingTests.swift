@@ -36,6 +36,21 @@ final class LibGenParsingTests: XCTestCase {
         XCTAssertNil(LibGenService.parseSize("unknown"))
     }
 
+    func testParseNCX() {
+        let ncx = #"""
+        <ncx><navMap>
+        <navPoint id="n1"><navLabel><text>Chapter One</text></navLabel><content src="text/ch1.xhtml"/></navPoint>
+        <navPoint id="n2"><navLabel><text>Chapter Two</text></navLabel><content src="text/ch2.xhtml#frag"/></navPoint>
+        <navPoint id="n3"><navLabel><text>Missing</text></navLabel><content src="text/nope.xhtml"/></navPoint>
+        </navMap></ncx>
+        """#.data(using: .utf8)!
+        let entries = EPUBReader.parseNCX(
+            opf: "", manifest: ["c1": "text/ch1.xhtml", "c2": "text/ch2.xhtml", "ncx": "toc.ncx"],
+            spine: ["c1", "c2"], baseDir: "OEBPS") { $0 == "OEBPS/toc.ncx" ? ncx : nil }
+        XCTAssertEqual(entries.map(\.title), ["Chapter One", "Chapter Two"])
+        XCTAssertEqual(entries.map(\.id), [0, 1])
+    }
+
     func testHTMLToText() {
         let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
         XCTAssertEqual(text, "Hello\n\nWorld & friends")

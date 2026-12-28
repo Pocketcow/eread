@@ -12,6 +12,8 @@ struct ReaderView: View {
     @State private var epub: EPUBDocument?
     @State private var loadError: String?
     @State private var chapterIndex = 0
+    @State private var showTOC = false
+    @State private var pendingJump: Int?
 
     private var fileURL: URL { library.filesDirectory.appendingPathComponent(book.localFileName) }
     private var theme: ReaderTheme { prefs.readerTheme }
@@ -75,6 +77,26 @@ struct ReaderView: View {
                         let start = Int(Double(epub.chapters.count - 1) * min(max(book.progress, 0), 0.99))
                         chapterIndex = start
                         proxy.scrollTo(start, anchor: .top)
+                    }
+                    .onChange(of: pendingJump) { _, target in
+                        if let target { proxy.scrollTo(target, anchor: .top); pendingJump = nil }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { showTOC = true } label: { Image(systemName: "list.bullet") }
+                        }
+                    }
+                    .sheet(isPresented: $showTOC) {
+                        NavigationStack {
+                            List(epub.toc) { entry in
+                                Button { pendingJump = entry.id; showTOC = false } label: {
+                                    Text(entry.title).foregroundStyle(.primary)
+                                }
+                            }
+                            .navigationTitle("Contents").navigationBarTitleDisplayMode(.inline)
+                            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showTOC = false } } }
+                        }
+                        .presentationDetents([.medium, .large])
                     }
                 }
             }

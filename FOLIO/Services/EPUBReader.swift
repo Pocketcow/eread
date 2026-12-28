@@ -2,17 +2,23 @@ import Foundation
 import ZIPFoundation
 
 /// Minimal EPUB 2/3 reader: container.xml → OPF manifest/spine → XHTML chapters
-/// reduced to plain text (block tags become paragraph breaks). No rendering engine —
-/// reflowed serif text, which is what most users want on a phone anyway.
-/// Known limits (v1): no embedded images, no TOC navigation, CSS ignored.
+/// reduced to plain text (block tags become paragraph breaks), plus a TOC from
+/// the NCX file when present. No rendering engine — reflowed serif text, which
+/// is what most users want on a phone anyway. Known limits (v1.1): no embedded
+/// images, CSS ignored, EPUB 3 nav.xhtml TOCs fall back to chapter headings.
 public struct EPUBDocument: Sendable {
     public struct Chapter: Sendable, Identifiable {
         public let id: Int
         public let title: String
         public let text: String
     }
+    public struct TOCEntry: Sendable, Identifiable {
+        public let id: Int // chapter id (spine index)
+        public let title: String
+    }
     public let title: String
     public let chapters: [Chapter]
+    public let toc: [TOCEntry]
     public var bodyText: String { chapters.map(\.text).joined(separator: "\n\n") }
 }
 
@@ -67,7 +73,33 @@ public enum EPUBReader {
             chapters.append(.init(id: index, title: String(heading.prefix(80)), text: text))
         }
         guard !chapters.isEmpty else { throw EPUBError.empty }
-        return EPUBDocument(title: title, chapters: chapters)
+        let chapterIDs = Set(chapters.map(\.id))
+        let toc = Self.parseNCX(opf: opf, manifest: manifest, spine: spine, baseDir: baseDir, entryData: entryData)
+            .filter { chapterIDs.contains($0.id) }
+        return EPUBDocument(title: title, chapters: chapters,
+                            toc: toc.isEmpty ? chapters.map { .init(id: $0.id, title: $0.title) } : toc)
+    }
+
+    /// NCX <navPoint> → (label, content src) mapped back to a spine index via href.
+    static func parseNCX(opf: String, manifest: [String: String], spine: [String],
+                         baseDir: String, entryData: (String) -> Data?) -> [EPUBDocument.TOCEntry] {
+        guard let ncxHref = manifest.values.first(where: { $0.lowercased().hasSuffix(".ncx") }),
+              let data = entryData(baseDir.isEmpty ? ncxHref : "\(baseDir)/\(ncxHref)") else { return [] }
+        let ncx = String(decoding: data, as: UTF8.self)
+        let hrefToIndex: [String: Int] = Dictionary(spine.enumerated().compactMap { i, idref in
+            manifest[idref].map { ($0.removingPercentEncoding ?? $0, i) }
+        }, uniquingKeysWith: { first, _ in first })
+        let pointRegex = try? NSRegularExpression(#"<navPoint[\s\S]*?</navPoint>"#)
+        var entries: [EPUBDocument.TOCEntry] = []
+        for match in pointRegex?.matches(in: ncx, range: NSRange(ncx.startIndex..., in: ncx)) ?? [] {
+            let point = String(ncx[Range(match.range, in: ncx)!])
+            guard let label = point.regexFirst(#"<text>([^<]+)</text>"#),
+                  let src = point.regexFirst(#"<content[^>]*src="([^"]+)""#) else { continue }
+            let file = src.components(separatedBy: "#").first?.removingPercentEncoding ?? src
+            guard let index = hrefToIndex[file] else { continue }
+            entries.append(.init(id: index, title: label.trimmingCharacters(in: .whitespacesAndNewlines)))
+        }
+        return entries
     }
 
     static func htmlToText(_ html: String) -> String {
