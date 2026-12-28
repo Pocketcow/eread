@@ -39,8 +39,8 @@ struct DiscoverView: View {
             .background(Palette.background)
             .navigationTitle("Discover")
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(item: $selected) { BookDetailView(book: $0, onDownloaded: { opening = $1 }) }
-            .sheet(item: $olSelected) { OpenLibraryDetailView(book: $0, onDownloaded: { opening = $1 }) }
+            .sheet(item: $selected) { book in BookDetailView(book: book, onDownloaded: { opening = $0 }) }
+            .sheet(item: $olSelected) { book in OpenLibraryDetailView(book: book, onDownloaded: { opening = $0 }) }
             .sheet(item: $opening) { ReaderView(book: $0) }
         }
     }
