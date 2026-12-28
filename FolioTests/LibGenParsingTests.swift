@@ -51,6 +51,16 @@ final class LibGenParsingTests: XCTestCase {
         XCTAssertEqual(entries.map(\.id), [0, 1])
     }
 
+    func testOpenLibraryParse() {
+        let json = #"{"num_found":2,"docs":[{"title":"Dune","author_name":["Frank Herbert"],"first_publish_year":1965,"language":["eng","fre"],"cover_i":11481354,"edition_key":["OL64020945M"]},{"author_name":["Nobody"]}]}"#.data(using: .utf8)!
+        let books = OpenLibraryService.parseResponse(json)
+        XCTAssertEqual(books.count, 1)
+        XCTAssertEqual(books[0].title, "Dune")
+        XCTAssertEqual(books[0].id, "OL64020945M")
+        XCTAssertEqual(books[0].coverURL?.absoluteString, "https://covers.openlibrary.org/b/id/11481354-M.jpg")
+        XCTAssertEqual(books[0].libgenQuery, "Frank Herbert Dune")
+    }
+
     func testImageSourcesAndNormalize() {
         let html = #"<p><img src="../Images/cover.jpg" alt="cover"/><img src='x.png'/><img src="data:image/png;base64,AAA"/><img src="pic%20one.svg"></p>"#
         XCTAssertEqual(EPUBReader.imageSources(in: html), ["../Images/cover.jpg", "pic%20one.svg"])
