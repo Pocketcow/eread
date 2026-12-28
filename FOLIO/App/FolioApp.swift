@@ -1,5 +1,6 @@
 import SwiftUI
 
+@main
 struct FolioApp: App {
     @State private var library = LibraryStore()
     @State private var prefs = ReaderPreferences()

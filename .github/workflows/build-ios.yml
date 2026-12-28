@@ -1,0 +1,78 @@
+name: Build iOS App (FOLIO)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: "Run FolioTests on iOS Simulator before building IPA"
+        type: boolean
+        default: true
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Resolve Swift Package dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project FOLIO.xcodeproj \
+            -scheme FOLIO
+
+      - name: Run unit tests (iOS Simulator)
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available iPhone --json \
+            | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for runtime in sorted(data.keys(), reverse=True):
+              if "iOS" in runtime:
+                  for dev in data[runtime]:
+                      if dev.get("isAvailable") and "iPhone" in dev.get("name", ""):
+                          print(dev["udid"])
+                          sys.exit(0)
+          ')
+          echo "Using Simulator UDID: $SIM_UDID"
+          xcodebuild test \
+            -project FOLIO.xcodeproj \
+            -scheme FOLIO \
+            -destination "id=$SIM_UDID" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build unsigned FOLIO.app (Release, iOS)
+        run: |
+          xcodebuild build \
+            -project FOLIO.xcodeproj \
+            -scheme FOLIO \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned FOLIO.ipa
+        run: |
+          rm -rf build/Payload build/FOLIO.ipa
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/FOLIO.app build/Payload/
+          (cd build && zip -r -q FOLIO.ipa Payload)
+          ls -lh build/FOLIO.ipa
+
+      - name: Upload FOLIO.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FOLIO-ios-unsigned
+          path: build/FOLIO.ipa
+          retention-days: 30
