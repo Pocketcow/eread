@@ -110,6 +110,18 @@ final class LibGenParsingTests: XCTestCase {
         XCTAssertNil(DJVUReader.parseTxtChunk(Data([0x30])))
     }
 
+    func testLoadFixtureEPUB() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/sample.epub")
+        let cache = FileManager.default.temporaryDirectory.appendingPathComponent("folio-test-\(UUID().uuidString)")
+        let doc = try EPUBReader.load(from: url, imageCache: cache)
+        XCTAssertEqual(doc.title, "Fixture Book")
+        XCTAssertEqual(doc.chapters.count, 2)
+        XCTAssertEqual(doc.chapters[0].segments.count, 3)
+        XCTAssertEqual(doc.chapters[0].imageFiles.count, 1)
+        XCTAssertEqual(doc.toc.map(\.title), ["Chapter One", "Chapter Two"])
+    }
+
     func testHTMLToText() {
         let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
         XCTAssertEqual(text, "Hello\n\nWorld & friends")

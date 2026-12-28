@@ -45,8 +45,10 @@ public enum EPUBReader {
         try FileManager.default.createDirectory(at: imageCache, withIntermediateDirectories: true)
         guard let archive = try? Archive(url: url, accessMode: .read) else { throw EPUBError.notAZIP }
         func entryData(_ path: String) -> Data? {
-            archive.first { $0.path == path || $0.path.hasSuffix("/" + path) }
-                .flatMap { try? Data(read: $0) }
+            guard let entry = archive.first(where: { $0.path == path || $0.path.hasSuffix("/" + path) }) else { return nil }
+            var data = Data()
+            do { try archive.extract(entry) { data.append($0) } } catch { return nil }
+            return data
         }
         guard let container = entryData("META-INF/container.xml"),
               let opfPath = String(decoding: container, as: UTF8.self)
@@ -57,14 +59,14 @@ public enum EPUBReader {
 
         // manifest: id -> href
         var manifest: [String: String] = [:]
-        let manifestRegex = try? NSRegularExpression(#"<item\s[^>]*>"#)
+        let manifestRegex = try? NSRegularExpression(pattern: #"<item\s[^>]*>"#)
         for match in manifestRegex?.matches(in: opf, range: NSRange(opf.startIndex..., in: opf)) ?? [] {
             let item = String(opf[Range(match.range, in: opf)!])
             if let id = item.regexFirst(#"id="([^"]+)""#), let href = item.regexFirst(#"href="([^"]+)""#) {
                 manifest[id] = href
             }
         }
-        let spineRegex = try? NSRegularExpression(#"<itemref\s[^>]*idref="([^"]+)""#)
+        let spineRegex = try? NSRegularExpression(pattern: #"<itemref\s[^>]*idref="([^"]+)""#)
         let spine = (spineRegex?.matches(in: opf, range: NSRange(opf.startIndex..., in: opf)) ?? [])
             .compactMap { (opf as NSString).substring(with: $0.range(at: 1)) }
         let baseDir = (opfPath as NSString).deletingLastPathComponent
@@ -97,7 +99,7 @@ public enum EPUBReader {
         let hrefToIndex: [String: Int] = Dictionary(spine.enumerated().compactMap { i, idref in
             manifest[idref].map { ($0.removingPercentEncoding ?? $0, i) }
         }, uniquingKeysWith: { first, _ in first })
-        let pointRegex = try? NSRegularExpression(#"<navPoint[\s\S]*?</navPoint>"#)
+        let pointRegex = try? NSRegularExpression(pattern: #"<navPoint[\s\S]*?</navPoint>"#)
         var entries: [EPUBDocument.TOCEntry] = []
         for match in pointRegex?.matches(in: ncx, range: NSRange(ncx.startIndex..., in: ncx)) ?? [] {
             let point = String(ncx[Range(match.range, in: ncx)!])
@@ -111,7 +113,7 @@ public enum EPUBReader {
     }
 
     static func imageSources(in html: String) -> [String] {
-        let regex = try? NSRegularExpression(#"<img[^>]*\ssrc="([^"]+)""#, options: [.caseInsensitive])
+        let regex = try? NSRegularExpression(pattern: #"<img[^>]*\ssrc="([^"]+)""#, options: [.caseInsensitive])
         return (regex?.matches(in: html, range: NSRange(html.startIndex..., in: html)) ?? [])
             .compactMap { (html as NSString).substring(with: $0.range(at: 1)) }
             .filter { !$0.lowercased().hasPrefix("data:") }
@@ -135,12 +137,14 @@ public enum EPUBReader {
     /// htmlToText), resolvable images become .image segments, in document order.
     static func segmentHTML(_ html: String, chapterPath: String, entryData: (String) -> Data?,
                             cache: URL, chapterIndex: Int) -> (text: String, segments: [EPUBDocument.Chapter.Segment]) {
-        let regex = try? NSRegularExpression(#"<img[^>]*\ssrc="([^"]+)"[^>]*/?>"#, options: [.caseInsensitive])
+        let regex = try? NSRegularExpression(pattern: #"<img[^>]*\ssrc="([^"]+)"[^>]*/?>"#, options: [.caseInsensitive])
         let ns = html as NSString
+        guard let regex else { return ("", []) }
+        let matches = regex.matches(in: html, range: NSRange(location: 0, length: ns.length))
         var segments: [EPUBDocument.Chapter.Segment] = []
         var seen: Set<String> = []
         var cursor = 0
-        for (ordinal, match) in (regex?.matches(in: html, range: NSRange(location: 0, length: ns.length)) ?? []).enumerated() {
+        for (ordinal, match) in matches.enumerated() {
             let before = htmlToText(ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor)))
             if !before.isEmpty { segments.append(.text(before)) }
             let src = ns.substring(with: match.range(at: 1))
