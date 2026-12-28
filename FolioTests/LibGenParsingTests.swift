@@ -73,8 +73,9 @@ final class LibGenParsingTests: XCTestCase {
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: cache) }
         let html = #"<p>Before.</p><img src="../Images/a.jpg"/><p>After.</p>"#
-        let parsed = EPUBReader.segmentHTML(html, chapterPath: "OEBPS/Text/ch1.xhtml") { $0 == "OEBPS/Images/a.jpg" ? Data([1, 2, 3]) : nil },
-            cache: cache, chapterIndex: 0)
+        let parsed = EPUBReader.segmentHTML(html, chapterPath: "OEBPS/Text/ch1.xhtml",
+                                            entryData: { $0 == "OEBPS/Images/a.jpg" ? Data([1, 2, 3]) : nil },
+                                            cache: cache, chapterIndex: 0)
         XCTAssertEqual(parsed.text, "Before.\n\nAfter.")
         XCTAssertEqual(parsed.segments.count, 3)
         guard case .text("Before.") = parsed.segments[0],
