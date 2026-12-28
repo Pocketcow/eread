@@ -1,0 +1,139 @@
+import SwiftUI
+import PDFKit
+
+/// Full-screen reader. PDF via PDFKit (page-based progress), EPUB/TXT as reflowed
+/// serif text on the chosen Paper/Sepia/Ink theme. Progress is saved on close and
+/// on every page/chapter change (throttled by the store's atomic JSON write).
+struct ReaderView: View {
+    let book: LibraryBook
+    @Environment(LibraryStore.self) private var library
+    @Environment(ReaderPreferences.self) private var prefs
+    @Environment(\.dismiss) private var dismiss
+    @State private var epub: EPUBDocument?
+    @State private var loadError: String?
+    @State private var chapterIndex = 0
+
+    private var fileURL: URL { library.filesDirectory.appendingPathComponent(book.localFileName) }
+    private var theme: ReaderTheme { prefs.readerTheme }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch book.fileExtension {
+                case "pdf": PDFReaderView(book: book, fileURL: fileURL) { library.updateProgress(id: book.id, progress: $0) }
+                case "epub": epubReader
+                case "txt": textReader
+                default: unsupported
+                }
+            }
+            .background(theme.background.color)
+            .navigationTitle(book.title).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Library") { library.markOpened(id: book.id); dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { library.toggleFavorite(id: book.id) } label: {
+                        Image(systemName: library.book(id: book.id)?.isFavorite == true ? "star.fill" : "star")
+                    }
+                }
+            }
+            .task { library.markOpened(id: book.id) }
+        }
+    }
+
+    @ViewBuilder private var epubReader: some View {
+        if let epub {
+            if epub.chapters.isEmpty { placeholder("This EPUB has no readable chapters.") }
+            else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            ForEach(epub.chapters) { chapter in
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text(chapter.title)
+                                        .font(FolioFont.serif(20, weight: .bold))
+                                        .foregroundStyle(theme.foreground.color)
+                                        .id(chapter.id)
+                                    Text(chapter.text)
+                                        .font(FolioFont.serif(CGFloat(prefs.fontSize)))
+                                        .foregroundStyle(theme.foreground.color)
+                                        .lineSpacing(6)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                        }
+                        .padding(24)
+                    }
+                    .onAppear {
+                        let start = Int(Double(epub.chapters.count - 1) * min(max(book.progress, 0), 0.99))
+                        chapterIndex = start
+                        proxy.scrollTo(start, anchor: .top)
+                    }
+                }
+            }
+        } else if let loadError {
+            placeholder(loadError)
+        } else {
+            ProgressView("Opening EPUB…").task {
+                do { epub = try EPUBReader.load(from: fileURL) }
+                catch { loadError = error.localizedDescription }
+            }
+        }
+    }
+
+    @ViewBuilder private var textReader: some View {
+        if let text = try? String(contentsOf: fileURL, encoding: .utf8) {
+            ScrollView {
+                Text(text).font(FolioFont.serif(CGFloat(prefs.fontSize)))
+                    .foregroundStyle(theme.foreground.color).lineSpacing(6)
+                    .textSelection(.enabled).padding(24)
+            }
+        } else { placeholder("Couldn't decode this TXT file (expected UTF-8).") }
+    }
+
+    private var unsupported: some View {
+        placeholder(".\(book.fileExtension) is downloaded, but the reader handles PDF, EPUB and TXT for now.")
+    }
+    private func placeholder(_ message: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "book.closed").font(.largeTitle).foregroundStyle(theme.foreground.color.opacity(0.6))
+            Text(message).font(FolioFont.ui(14)).foregroundStyle(theme.foreground.color).multilineTextAlignment(.center).padding()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - PDF
+
+private struct PDFReaderView: UIViewRepresentable {
+    let book: LibraryBook
+    let fileURL: URL
+    let onProgress: (Double) -> Void
+
+    func makeUIView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.autoScales = true
+        view.displayMode = .singlePage
+        view.displayDirection = .vertical
+        view.backgroundColor = .clear
+        view.delegate = context.coordinator
+        if let doc = PDFDocument(url: fileURL) {
+            view.document = doc
+            let startPage = Int(Double(max(doc.pageCount - 1, 0)) * min(max(book.progress, 0), 0.99))
+            if startPage > 0, let page = doc.page(at: startPage) { view.go(to: page) }
+        }
+        return view
+    }
+    func updateUIView(_ uiView: PDFView, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(onProgress: onProgress) }
+
+    final class Coordinator: NSObject, PDFViewDelegate {
+        let onProgress: (Double) -> Void
+        init(onProgress: @escaping (Double) -> Void) { self.onProgress = onProgress }
+        func pdfViewDidScroll(_ sender: PDFView) {
+            guard let doc = sender.document, doc.pageCount > 1,
+                  let current = sender.currentPage,
+                  let index = doc.index(for: current) else { return }
+            onProgress(Double(index) / Double(doc.pageCount - 1))
+        }
+    }
+}

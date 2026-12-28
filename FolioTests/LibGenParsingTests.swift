@@ -1,0 +1,43 @@
+import XCTest
+@testable import FOLIO
+
+final class LibGenParsingTests: XCTestCase {
+    func testParseSearchHTML_extractsBooks() {
+        let html = #"""
+        <table id="tablelibgen"><tr><th>#</th><th>Author</th></tr>
+        <tr><td>1</td><td><a href="book/index.php?md5=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa">Frank Herbert</a></td>
+        <td><a href="ads.php?md5=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa">Dune</a></td>
+        <td>Chilton</td><td>1965</td><td>412</td><td>English</td><td>12.3 MB</td><td>PDF</td></tr>
+        <tr><td>2</td><td>William Gibson</td><td><a href="ads.php?md5=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb">Neuromancer</a></td>
+        <td>1984</td><td>English</td><td>2.1 MB</td><td>EPUB</td></tr>
+        </table>
+        """#
+        let books = LibGenService.parseSearchHTML(html)
+        XCTAssertEqual(books.count, 2)
+        XCTAssertEqual(books[0].title, "Dune")
+        XCTAssertEqual(books[0].year, 1965)
+        XCTAssertEqual(books[0].pages, 412)
+        XCTAssertEqual(books[0].fileExtension, "pdf")
+        XCTAssertEqual(books[0].fileSizeBytes, 12_300_000)
+        XCTAssertEqual(books[1].fileExtension, "epub")
+    }
+
+    func testParseDetailJSON() throws {
+        let json = #"{"abc123":{"id":"42","title":"Dune","author":"Frank Herbert","publisher":"Chilton","year":"1965","pages":"412","language":"English","extension":"pdf","filesize":"12345678","md5":"abc123"}}"#.data(using: .utf8)!
+        let book = try XCTUnwrap(LibGenService.parseDetailJSON(json, fallbackMD5: "abc123"))
+        XCTAssertEqual(book.title, "Dune")
+        XCTAssertEqual(book.recordID, "42")
+        XCTAssertEqual(book.fileSizeBytes, 12_345_678)
+    }
+
+    func testParseSize() {
+        XCTAssertEqual(LibGenService.parseSize("12.3 MB"), 12_300_000)
+        XCTAssertEqual(LibGenService.parseSize("512 KB"), 512_000)
+        XCTAssertNil(LibGenService.parseSize("unknown"))
+    }
+
+    func testHTMLToText() {
+        let text = EPUBReader.htmlToText("<p>Hello</p><p>World &amp; friends</p><script>var x=1;</script>")
+        XCTAssertEqual(text, "Hello\n\nWorld & friends")
+    }
+}

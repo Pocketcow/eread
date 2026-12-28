@@ -1,0 +1,230 @@
+// !$*UTF8$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		4B255963993B4F5C92B55952 = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; };
+			buildConfigurationList = 0246512BFB014EA79DA2184E;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = 90A900D07CA04189B97224D0;
+			productRefGroup = 90A900D07CA04189B97224D0;
+			targets = ({value = 8E06C6E73DF948239AF03E40; comment = FOLIO;}, {value = 4149BE6EB3BF4ADBAD10BBF6; comment = FolioTests;});
+		};
+		90A900D07CA04189B97224D0 = {
+			isa = PBXGroup;
+			children = ({value = C9AF2C0061BC4CEA99D4062F; comment = FOLIO;}, {value = B8B2D01278504865974D361A; comment = FolioTests;}, {value = B36C78608FA24E98B9456DFB; comment = PackageRequirements;});
+			sourceTree = "<group>";
+		};
+		C9AF2C0061BC4CEA99D4062F = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = ();
+			path = FOLIO;
+			sourceTree = "<group>";
+		};
+		B8B2D01278504865974D361A = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = ();
+			path = FolioTests;
+			sourceTree = "<group>";
+		};
+		B36C78608FA24E98B9456DFB = {
+			isa = PBXGroup;
+			children = ({value = 8ED7386BF04249F0BF7FBD4D; comment = ZIPFoundation;});
+			name = PackageRequirements;
+			sourceTree = "<group>";
+		};
+		8ED7386BF04249F0BF7FBD4D = {
+			isa = XCRemoteSwiftPackageDependency;
+			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
+			requirement = { kind = upToNextMajorVersion; minimumVersion = 0.9.19; };
+		};
+		EE6FCBB1023648D79D551570 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8ED7386BF04249F0BF7FBD4D;
+			productName = ZIPFoundation;
+		};
+		5DEC69ABEB1A4F1BA7ED5273 = {
+			isa = PBXBuildFile;
+			productRef = EE6FCBB1023648D79D551570;
+		};
+		54489D79F1624F92B9B9C908 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = FOLIO.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		43AD0E8ABDA34D5CA726FFD9 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = FolioTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		8E06C6E73DF948239AF03E40 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9EAE221245BF4E7C9B41324A;
+			buildPhases = ({value = B3E0943831C14A0B94F4BFC4; comment = Sources;}, {value = 3911444A115D420292DBC1FD; comment = Frameworks;}, {value = F33B03E4C0994228904638F5; comment = Resources;});
+			buildRules = ();
+			dependencies = ();
+			name = FOLIO;
+			productName = FOLIO;
+			productReference = 54489D79F1624F92B9B9C908;
+			productType = "com.apple.product-type.application";
+		};
+		4149BE6EB3BF4ADBAD10BBF6 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DFDD8EECEF9B4764B4608C6D;
+			buildPhases = ({value = F508FF8BF33F42AA9908E6F3; comment = Sources;}, {value = 2A122C371A33488C8A2FE9DC; comment = Frameworks;});
+			buildRules = ();
+			dependencies = ({value = 40FA4B396E0142949D4F9FF1; comment = PBXTargetDependency;});
+			name = FolioTests;
+			productName = FolioTests;
+			productReference = 43AD0E8ABDA34D5CA726FFD9;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7EB7CD2EFC414718B2905D42 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4B255963993B4F5C92B55952;
+			proxyType = 1;
+			remoteGlobalIDString = 8E06C6E73DF948239AF03E40;
+			remoteInfo = FOLIO;
+		};
+		40FA4B396E0142949D4F9FF1 = {
+			isa = PBXTargetDependency;
+			target = 8E06C6E73DF948239AF03E40;
+			targetProxy = {value = 7EB7CD2EFC414718B2905D42; comment = PBXContainerItemProxy;};
+		};
+		B3E0943831C14A0B94F4BFC4 = {
+			isa = PBXSourcesBuildPhase;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3911444A115D420292DBC1FD = {
+			isa = PBXFrameworksBuildPhase;
+			files = ({value = 5DEC69ABEB1A4F1BA7ED5273; comment = ZIPFoundation;});
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F33B03E4C0994228904638F5 = {
+			isa = PBXResourcesBuildPhase;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F508FF8BF33F42AA9908E6F3 = {
+			isa = PBXSourcesBuildPhase;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2A122C371A33488C8A2FE9DC = {
+			isa = PBXFrameworksBuildPhase;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0246512BFB014EA79DA2184E = {
+			isa = XCConfigurationList;
+			buildConfigurations = ({value = A8F0634CC25B48DCA5354E1B; comment = Debug;}, {value = 1B98CE6A76114410B3B92F12; comment = Release;});
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9EAE221245BF4E7C9B41324A = {
+			isa = XCConfigurationList;
+			buildConfigurations = ({value = A8F0634CC25B48DCA5354E1B; comment = Debug;}, {value = 1B98CE6A76114410B3B92F12; comment = Release;});
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DFDD8EECEF9B4764B4608C6D = {
+			isa = XCConfigurationList;
+			buildConfigurations = ({value = 3B5E339EE01F4979BA36DC71; comment = Debug;}, {value = 83AAD2117A7B43ACA51D5666; comment = Release;});
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A8F0634CC25B48DCA5354E1B = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APP_ICON_PRIMARY_COLOR = "#0B0B10";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = FOLIO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kevin.folio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1B98CE6A76114410B3B92F12 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APP_ICON_PRIMARY_COLOR = "#0B0B10";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = FOLIO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kevin.folio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3B5E339EE01F4979BA36DC71 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.kevin.folio.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		83AAD2117A7B43ACA51D5666 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.kevin.folio.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+	};
+	rootObject = 4B255963993B4F5C92B55952;
+}
