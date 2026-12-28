@@ -17,14 +17,15 @@
 				};
 			};
 			buildConfigurationList = 0246512BFB014EA79DA2184E;
+			compatibilityVersion = "Xcode 16.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (en, Base);
 			mainGroup = 90A900D07CA04189B97224D0;
 			packageReferences = (
-				8ED7386BF04249F0BF7FBD4D /* XCRemoteSwiftPackageDependency "ZIPFoundation" */,
+				8ED7386BF04249F0BF7FBD4D /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
-			productRefGroup = 90A900D07CA04189B97224D0;
+			productRefGroup = D1D2D3D4D5D6D7D8D9DADBD0 /* Products */;
 			targets = (
 				8E06C6E73DF948239AF03E40 /* FOLIO */,
 				4149BE6EB3BF4ADBAD10BBF6 /* FolioTests */,
@@ -35,32 +36,31 @@
 			children = (
 				C9AF2C0061BC4CEA99D4062F /* FOLIO */,
 				B8B2D01278504865974D361A /* FolioTests */,
-				B36C78608FA24E98B9456DFB /* PackageRequirements */,
+				D1D2D3D4D5D6D7D8D9DADBD0 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		D1D2D3D4D5D6D7D8D9DADBD0 = {
+			isa = PBXGroup;
+			children = (
+				54489D79F1624F92B9B9C908 /* FOLIO.app */,
+				43AD0E8ABDA34D5CA726FFD9 /* FolioTests.xctest */,
+			);
+			name = Products;
 			sourceTree = "<group>";
 		};
 		C9AF2C0061BC4CEA99D4062F = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = ();
 			path = FOLIO;
 			sourceTree = "<group>";
 		};
 		B8B2D01278504865974D361A = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = ();
 			path = FolioTests;
 			sourceTree = "<group>";
 		};
-		B36C78608FA24E98B9456DFB = {
-			isa = PBXGroup;
-			children = (
-				8ED7386BF04249F0BF7FBD4D /* ZIPFoundation */,
-			);
-			name = PackageRequirements;
-			sourceTree = "<group>";
-		};
 		8ED7386BF04249F0BF7FBD4D = {
-			isa = XCRemoteSwiftPackageDependency;
+			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
 			requirement = {
 				kind = upToNextMajorVersion;
@@ -69,7 +69,7 @@
 		};
 		EE6FCBB1023648D79D551570 = {
 			isa = XCSwiftPackageProductDependency;
-			package = 8ED7386BF04249F0BF7FBD4D /* XCRemoteSwiftPackageDependency "ZIPFoundation" */;
+			package = 8ED7386BF04249F0BF7FBD4D /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
 			productName = ZIPFoundation;
 		};
 		5DEC69ABEB1A4F1BA7ED5273 = {
